@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pd:ProcessDefinition xmlns:pd="http://xmlns.tibco.com/bw/process/2003"
+                      xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <pd:name>Services/CiProcess</pd:name>
+  <pd:startName>Timer</pd:startName>
+  <pd:activity>
+    <pd:name>Timer</pd:name>
+    <pd:type>com.tibco.plugin.timer.TimerEventSource</pd:type>
+    <pd:x>100</pd:x>
+    <pd:y>100</pd:y>
+    <config>
+      <startTime>0</startTime>
+      <useDate>false</useDate>
+      <useStartTime>false</useStartTime>
+      <frequency>true</frequency>
+      <timeInterval>1</timeInterval>
+      <timeSlice>Second</timeSlice>
+    </config>
+  </pd:activity>
+</pd:ProcessDefinition>

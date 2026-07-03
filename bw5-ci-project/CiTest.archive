@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<aa:archive name="CiTest" xmlns:aa="http://xmlns.tibco.com/bw/archivedefn">
+  <aa:processStart name="/Services/CiProcess.process" enabled="true"/>
+</aa:archive>

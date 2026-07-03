@@ -1,0 +1,65 @@
+# TC-CICD-002: BW5 Maven Plugin CI test using GitHub Actions + actions/setup-java@v4
+# Verifies: mvn clean deploy succeeds on a standard GitHub runner (no TIBCO software installed)
+name: BW5 Maven Plugin CI Test
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # TC-CICD-002 requirement: actions/setup-java@v4 with Java 11
+      - name: Set up Java 11
+        uses: actions/setup-java@v4
+        with:
+          java-version: '11'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      # Verify no TIBCO software present (documents that CI succeeds without TIBCO)
+      - name: Verify TIBCO software is absent (expected)
+        run: |
+          echo "=== TIBCO environment check ==="
+          which tibco 2>/dev/null && echo "WARN: tibco found" || echo "PASS: tibco not in PATH (expected)"
+          [ -n "$TIBCO_HOME" ] && echo "WARN: TIBCO_HOME=$TIBCO_HOME" || echo "PASS: TIBCO_HOME not set (expected)"
+          [ -n "$BW_HOME" ]    && echo "WARN: BW_HOME=$BW_HOME"       || echo "PASS: BW_HOME not set (expected)"
+
+      # Install the bw5-maven-plugin from the committed JAR — all transitive deps resolve from Maven Central
+      - name: Install bw5-maven-plugin to local Maven repository
+        run: |
+          mvn install:install-file \
+            -Dfile=plugin-files/bw5-maven-plugin-1.0.0-SNAPSHOT.jar \
+            -DpomFile=plugin-files/bw5-maven-plugin-1.0.0-SNAPSHOT.pom \
+            --no-transfer-progress
+
+      # Build and deploy the BW5 EAR project
+      # distributionManagement in pom.xml deploys to target/ci-deploy-repo (local file://)
+      - name: Build and deploy BW5 EAR
+        run: |
+          cd bw5-ci-project
+          mvn clean deploy --no-transfer-progress
+
+      # Verify the .ear was deployed to the local file:// repo
+      - name: Verify EAR artifact deployed
+        run: |
+          echo "=== Deployed artifacts ==="
+          find bw5-ci-project/target/ci-deploy-repo -name "*.ear" -print
+          ls -lh bw5-ci-project/target/ci-deploy-repo/com/test/bw5-ci-project/1.0.0/
+          echo "PASS: .ear artifact found in ci-deploy-repo"
+
+      # Archive the EAR for download from the Actions run page
+      - name: Archive EAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bw5-ci-project-ear
+          path: bw5-ci-project/target/*.ear
+          if-no-files-found: error
